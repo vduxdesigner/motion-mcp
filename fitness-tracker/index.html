@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treino</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a22;
+      --surface2: #22222e;
+      --border: #2e2e3e;
+      --accent: #7c6af7;
+      --accent-dim: #3d3580;
+      --green: #3ecf8e;
+      --green-dim: #1a5c40;
+      --text: #e8e8f0;
+      --text-muted: #7878a0;
+      --text-dim: #4a4a6a;
+      --danger: #f76a6a;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+
+    /* ── Header ── */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px 12px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+    .header-date {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .btn-reset {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+      transition: all .15s;
+    }
+    .btn-reset:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 99px;
+      transition: width .4s cubic-bezier(.4,0,.2,1);
+    }
+    .progress-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      min-width: 52px;
+      text-align: right;
+    }
+
+    /* ── Day tabs ── */
+    .day-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 14px 20px 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex-shrink: 0;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .day-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ── Content ── */
+    .content { padding: 18px 16px 0; }
+
+    /* ── Group ── */
+    .group { margin-bottom: 24px; }
+    .group-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 0 4px;
+      margin-bottom: 10px;
+    }
+
+    /* ── Exercise card ── */
+    .exercise-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 14px 14px 16px;
+      margin-bottom: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto;
+      gap: 10px 12px;
+      transition: border-color .2s, opacity .2s;
+    }
+    .exercise-card.done {
+      opacity: 0.55;
+      border-color: var(--green-dim);
+    }
+    .exercise-card.done .exercise-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .exercise-name {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      align-self: center;
+      transition: color .2s;
+    }
+
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      align-self: center;
+      transition: all .2s;
+    }
+    .check-btn:hover { border-color: var(--green); }
+    .exercise-card.done .check-btn {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .check-btn svg { display: none; }
+    .exercise-card.done .check-btn svg { display: block; }
+
+    .exercise-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      grid-column: 1 / -1;
+    }
+
+    /* Weight control */
+    .weight-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+    }
+    .weight-icon {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .weight-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 46px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .weight-val:focus {
+      outline: none;
+      color: var(--text);
+    }
+    .ctrl-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: var(--border);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: background .15s;
+      flex-shrink: 0;
+    }
+    .ctrl-btn:hover { background: var(--accent-dim); }
+    .ctrl-btn:active { transform: scale(.9); }
+
+    /* Sets control */
+    .sets-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+    }
+    .sets-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .sets-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .set-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      transition: all .15s;
+      flex-shrink: 0;
+    }
+    .set-dot.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .sets-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 28px;
+      text-align: center;
+    }
+
+    .note-tag {
+      font-size: 10px;
+      color: var(--text-dim);
+      background: var(--surface2);
+      border-radius: 4px;
+      padding: 2px 6px;
+      margin-left: auto;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    /* ── Finish banner ── */
+    .finish-banner {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .finish-banner.visible { display: flex; }
+    .finish-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 32px;
+      text-align: center;
+      max-width: 300px;
+    }
+    .finish-emoji { font-size: 52px; margin-bottom: 14px; }
+    .finish-card h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .finish-card p { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+    .btn-close-banner {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Treino 💪</h1>
+      <div class="header-date" id="header-date"></div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">Reiniciar</button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-label" id="progress-label">0 / 0</div>
+  </div>
+</div>
+
+<div class="day-tabs" id="day-tabs"></div>
+<div class="content" id="content"></div>
+
+<div class="finish-banner" id="finish-banner">
+  <div class="finish-card">
+    <div class="finish-emoji">🏆</div>
+    <h2>Treino Completo!</h2>
+    <p>Mandou bem! Todos os exercícios finalizados.</p>
+    <button class="btn-close-banner" onclick="closeBanner()">Fechar</button>
+  </div>
+</div>
+
+<script>
+const DAYS = [
+  {
+    id: "upper",
+    name: "Superior",
+    groups: [
+      {
+        label: "Exercícios",
+        exercises: [
+          { name: "Upper back",         weight: 12.5 },
+          { name: "Low Row",            weight: 17.5, note: "posição 4" },
+          { name: "Pulley",             weight: 15 },
+          { name: "Chest Press",        weight: 12.5 },
+          { name: "Rosca direta",       weight: 3 },
+          { name: "Tríceps costas",     weight: 6 },
+          { name: "Lat Machine frente", weight: 25 },
+          { name: "Peitoral",           weight: 10 },
+          { name: "EGYM Remo",          weight: 25 },
+          { name: "EGYM Chest",         weight: 19 },
+          { name: "EGYM Lat Pull",      weight: 33 },
+        ]
+      }
+    ]
+  },
+  {
+    id: "leg-front",
+    name: "Perna frontal",
+    groups: [
+      {
+        label: "Perna frontal",
+        exercises: [
+          { name: "EGYM Leg Extension",            weight: 35 },
+          { name: "EGYM Leg Press",                weight: 87 },
+          { name: "EGYM Adutor",                   weight: 31 },
+          { name: "Búlgaro unilateral Leg Press",  weight: 10 },
+          { name: "Panturrilha no Leg Press",      weight: 50 },
+          { name: "Agachamento sumô",              weight: 6 },
+          { name: "Elevação máquina",              weight: 5 },
+        ]
+      }
+    ]
+  },
+  {
+    id: "leg-back",
+    name: "Perna back",
+    groups: [
+      {
+        label: "Perna back",
+        exercises: [
+          { name: "EGYM Flexora",             weight: 25 },
+          { name: "EGYM Abduction",           weight: 41 },
+          { name: "Leg Curl",                 weight: 17.5, note: "posição 2 e 1" },
+          { name: "Abduction máquina frente", weight: 35 },
+          { name: "Glúteo polia",             weight: 7.5 },
+          { name: "Agachamento Stiff barra",  weight: 2.5, note: "+ barra" },
+          { name: "Agachamento frente",       weight: 5 },
+        ]
+      }
+    ]
+  }
+];
+
+const MAX_SETS = 5;
+
+// ── State ──────────────────────────────────────────────────────────
+let state = {};   // { [dayId]: { [exIdx]: { done, sets, weight } } }
+let activeDay = DAYS[0].id;
+
+function initState() {
+  const saved = localStorage.getItem("fitness-state");
+  if (saved) {
+    try { state = JSON.parse(saved); } catch(e) {}
+  }
+  DAYS.forEach(day => {
+    if (!state[day.id]) state[day.id] = {};
+    let i = 0;
+    day.groups.forEach(g => {
+      g.exercises.forEach(ex => {
+        if (!state[day.id][i]) {
+          state[day.id][i] = { done: false, sets: 0, weight: ex.weight };
+        }
+        i++;
+      });
+    });
+  });
+}
+
+function save() { localStorage.setItem("fitness-state", JSON.stringify(state)); }
+
+// ── Helpers ────────────────────────────────────────────────────────
+function allExercises(dayId) {
+  const day = DAYS.find(d => d.id === dayId);
+  return day.groups.flatMap(g => g.exercises);
+}
+
+function updateProgress() {
+  const exList = allExercises(activeDay);
+  const total = exList.length;
+  const done = exList.reduce((acc, _, i) => acc + (state[activeDay][i]?.done ? 1 : 0), 0);
+  const pct = total ? (done / total) * 100 : 0;
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-label").textContent = `${done} / ${total}`;
+  if (done === total && total > 0) showBanner();
+}
+
+// ── Render ─────────────────────────────────────────────────────────
+function renderTabs() {
+  const container = document.getElementById("day-tabs");
+  container.innerHTML = DAYS.map(d =>
+    `<button class="day-tab ${d.id === activeDay ? 'active' : ''}" onclick="switchDay('${d.id}')">${d.name}</button>`
+  ).join("");
+}
+
+function renderContent() {
+  const day = DAYS.find(d => d.id === activeDay);
+  const container = document.getElementById("content");
+  let globalIdx = 0;
+  container.innerHTML = day.groups.map(group => {
+    const cards = group.exercises.map(ex => {
+      const idx = globalIdx++;
+      return exerciseCard(ex, idx);
+    }).join("");
+    return `<div class="group"><div class="group-label">${group.label}</div>${cards}</div>`;
+  }).join("");
+  updateProgress();
+}
+
+function exerciseCard(ex, idx) {
+  const s = state[activeDay][idx];
+  const doneClass = s.done ? "done" : "";
+  const dots = Array.from({length: MAX_SETS}, (_, i) =>
+    `<span class="set-dot ${i < s.sets ? 'active' : ''}" onclick="toggleSet('${idx}', ${i})"></span>`
+  ).join("");
+
+  const noteHtml = ex.note ? `<span class="note-tag">${ex.note}</span>` : "";
+
+  return `
+    <div class="exercise-card ${doneClass}" id="card-${idx}">
+      <div class="exercise-name">${ex.name}</div>
+      <button class="check-btn" onclick="toggleDone(${idx})">
+        <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
+          <path d="M1.5 5L5 8.5L11.5 1.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="exercise-controls">
+        <div class="weight-ctrl">
+          <span class="weight-icon">🏋️</span>
+          <button class="ctrl-btn" onclick="adjustWeight(${idx}, -0.5)">−</button>
+          <input class="weight-val" id="weight-${idx}" type="text"
+            value="${formatWeight(s.weight)}kg"
+            onfocus="this.select()"
+            onblur="commitWeight(${idx}, this.value)"
+            onkeydown="if(event.key==='Enter')this.blur()" />
+          <button class="ctrl-btn" onclick="adjustWeight(${idx}, 0.5)">+</button>
+        </div>
+        <div class="sets-ctrl">
+          <span class="sets-label">SÉRIES</span>
+          <div class="sets-dots">${dots}</div>
+          <span class="sets-num">${s.sets}/${MAX_SETS}</span>
+        </div>
+        ${noteHtml}
+      </div>
+    </div>`;
+}
+
+function formatWeight(w) {
+  return Number.isInteger(w) ? String(w) : w.toString().replace(".", ",");
+}
+
+// ── Actions ────────────────────────────────────────────────────────
+function switchDay(id) {
+  activeDay = id;
+  renderTabs();
+  renderContent();
+}
+
+function toggleDone(idx) {
+  state[activeDay][idx].done = !state[activeDay][idx].done;
+  save();
+  refreshCard(idx);
+  updateProgress();
+}
+
+function toggleSet(idx, dotIdx) {
+  const s = state[activeDay][idx];
+  // clicking the last active dot resets to dotIdx, clicking inactive sets to dotIdx+1
+  s.sets = s.sets === dotIdx + 1 ? dotIdx : dotIdx + 1;
+  save();
+  refreshCard(idx);
+}
+
+function adjustWeight(idx, delta) {
+  const s = state[activeDay][idx];
+  s.weight = Math.max(0, Math.round((s.weight + delta) * 10) / 10);
+  save();
+  const el = document.getElementById(`weight-${idx}`);
+  if (el) el.value = formatWeight(s.weight) + "kg";
+}
+
+function commitWeight(idx, raw) {
+  const num = parseFloat(raw.replace(",", "."));
+  if (!isNaN(num) && num >= 0) {
+    state[activeDay][idx].weight = Math.round(num * 10) / 10;
+    save();
+  }
+  const el = document.getElementById(`weight-${idx}`);
+  if (el) el.value = formatWeight(state[activeDay][idx].weight) + "kg";
+}
+
+function refreshCard(idx) {
+  const day = DAYS.find(d => d.id === activeDay);
+  let globalIdx = 0, targetEx = null;
+  for (const g of day.groups) {
+    for (const ex of g.exercises) {
+      if (globalIdx === idx) { targetEx = ex; break; }
+      globalIdx++;
+    }
+    if (targetEx) break;
+  }
+  if (!targetEx) return;
+  const el = document.getElementById(`card-${idx}`);
+  if (el) el.outerHTML = exerciseCard(targetEx, idx);
+}
+
+function resetAll() {
+  if (!confirm("Reiniciar todos os exercícios deste treino?")) return;
+  const exList = allExercises(activeDay);
+  exList.forEach((_, i) => {
+    state[activeDay][i].done = false;
+    state[activeDay][i].sets = 0;
+  });
+  save();
+  renderContent();
+}
+
+function showBanner() {
+  document.getElementById("finish-banner").classList.add("visible");
+}
+function closeBanner() {
+  document.getElementById("finish-banner").classList.remove("visible");
+}
+
+// ── Date ──────────────────────────────────────────────────────────
+function setDate() {
+  const opts = { weekday: "long", day: "numeric", month: "long" };
+  document.getElementById("header-date").textContent =
+    new Date().toLocaleDateString("pt-BR", opts);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────
+initState();
+setDate();
+renderTabs();
+renderContent();
+</script>
+</body>
+</html>
